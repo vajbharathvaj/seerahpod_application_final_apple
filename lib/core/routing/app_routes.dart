@@ -25,6 +25,7 @@ class AppRoutes {
   static const String help = '/profile/help';
   static const String supportChat = '/profile/help/chat';
   static const String about = '/profile/about';
+  static const String aboutTermsConditions = '/profile/about/terms-conditions';
   static const String aboutPrivacyPolicy = '/profile/about/privacy-policy';
   static const String activity = '/profile/activity';
   static const String planUpgrade = '/plan-upgrade';

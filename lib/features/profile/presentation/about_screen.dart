@@ -42,7 +42,11 @@ class AboutScreen extends StatelessWidget {
                 const SizedBox(height: 18),
                 const _InfoRow(label: 'Version', value: '1.0.0'),
                 const SizedBox(height: 8),
-                const _InfoRow(label: 'Terms of Service', value: 'View'),
+                _InfoRow(
+                  label: 'Terms of Service',
+                  value: 'View',
+                  onTap: () => context.push(AppRoutes.aboutTermsConditions),
+                ),
                 const SizedBox(height: 8),
                 _InfoRow(
                   label: 'Privacy Policy',

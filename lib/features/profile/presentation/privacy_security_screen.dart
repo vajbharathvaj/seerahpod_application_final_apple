@@ -325,6 +325,16 @@ class _PrivacySecurityScreenState extends ConsumerState<PrivacySecurityScreen> {
                   onTap: authState.isLoading ? null : _signOutAllDevices,
                   accent: const Color(0xFFD07C7C),
                 ),
+                _ActionRow(
+                  title: 'Terms & Conditions',
+                  subtitle: 'Read terms, subscription, and refund policy',
+                  onTap: () => context.push(AppRoutes.aboutTermsConditions),
+                ),
+                _ActionRow(
+                  title: 'Privacy Policy',
+                  subtitle: 'Read how your data is collected and used',
+                  onTap: () => context.push(AppRoutes.aboutPrivacyPolicy),
+                ),
                 if (authState.error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),

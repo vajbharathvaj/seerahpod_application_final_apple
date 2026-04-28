@@ -28,6 +28,7 @@ import '../../features/profile/presentation/privacy_security_screen.dart';
 import '../../features/profile/presentation/privacy_policy_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/subscription_screen.dart';
+import '../../features/profile/presentation/terms_conditions_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../widgets/app_shell.dart';
 import 'app_routes.dart';
@@ -199,6 +200,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.about,
         builder: (context, state) => const AboutScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.aboutTermsConditions,
+        builder: (context, state) => const TermsConditionsScreen(),
       ),
       GoRoute(
         path: AppRoutes.aboutPrivacyPolicy,
