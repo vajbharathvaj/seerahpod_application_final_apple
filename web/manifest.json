@@ -1,6 +1,6 @@
 {
-    "name": "app_designs",
-    "short_name": "app_designs",
+    "name": "SeerahPod",
+    "short_name": "SeerahPod",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
