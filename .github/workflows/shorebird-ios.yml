@@ -56,6 +56,25 @@ jobs:
           echo "CODE_SIGN_IDENTITY=Apple Distribution" >> "$GITHUB_ENV"
           echo "DEVELOPMENT_TEAM=3K3ARK7279" >> "$GITHUB_ENV"
           echo "PROVISIONING_PROFILE_SPECIFIER=$PROFILE_NAME" >> "$GITHUB_ENV"
+          PROFILE_NAME="$PROFILE_NAME" python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          project = Path("ios/Runner.xcodeproj/project.pbxproj")
+          text = project.read_text()
+          text = text.replace(
+              '"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";',
+              '"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";',
+          )
+          marker = "DEVELOPMENT_TEAM = 3K3ARK7279;"
+          signing = (
+              marker
+              + "\n\t\t\t\tCODE_SIGN_STYLE = Manual;"
+              + f'\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{os.environ["PROFILE_NAME"]}";'
+          )
+          text = text.replace(marker, signing)
+          project.write_text(text)
+          PY
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
