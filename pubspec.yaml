@@ -1,7 +1,7 @@
 name: seerahpod
 description: UI-only music streaming app (Flutter, Riverpod, go_router)
 publish_to: "none"
-version: 0.2.5+33
+version: 0.2.6+33
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
