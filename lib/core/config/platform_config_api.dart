@@ -51,6 +51,38 @@ class PlatformConfigApi {
       return false;
     }
   }
+
+  Future<String?> getAdvertisementImageUrl() async {
+    final baseUrl = _normalizedBaseUrl();
+    if (baseUrl.isEmpty) return null;
+
+    final uri = Uri.parse('$baseUrl/api/v1/platform/config/');
+    http.Response response;
+    try {
+      response = await http.get(uri, headers: const {
+        'Content-Type': 'application/json'
+      }).timeout(const Duration(seconds: 8));
+    } on TimeoutException {
+      return null;
+    } on SocketException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        response.body.trim().isEmpty) {
+      return null;
+    }
+    try {
+      final payload = jsonDecode(response.body);
+      if (payload is! Map) return null;
+      final url = (payload['advertisement_image_url'] ?? '').toString().trim();
+      return url.isEmpty ? null : url;
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 final platformConfigApiProvider = Provider<PlatformConfigApi>((ref) {

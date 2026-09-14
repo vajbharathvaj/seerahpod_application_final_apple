@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../utils/media_url.dart';
@@ -20,8 +21,11 @@ class SeerahAudioHandler extends BaseAudioHandler
   static const String actionApplyPlaybackSettings = 'applyPlaybackSettings';
   static const String _fallbackAudioUrl =
       'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
+  static const MethodChannel _nowPlayingChannel =
+      MethodChannel('com.seerahpod.app/now_playing');
 
   final AudioPlayer _player = AudioPlayer();
+  late final Future<AudioSession> _audioSessionReady;
   List<MediaItem> _trackQueue = const [];
   int _trackQueueIndex = -1;
   final _positionController = StreamController<Duration>.broadcast();
@@ -36,18 +40,51 @@ class SeerahAudioHandler extends BaseAudioHandler
   double _playbackSpeed = 1.0;
   bool _autoPlayNext = true;
   String? _repeatSingleTrackKey;
+  int _trackLoadRequestId = 0;
+  bool _isApplyingTrackLoad = false;
+  bool _isSkipping = false;
+  Future<void>? _pendingTrackLoad;
+  bool _resumeAfterLoad = false;
   Stream<Duration> get positionStream => _positionController.stream;
 
   SeerahAudioHandler() {
-    _init();
+    _audioSessionReady = _init();
     _player.playbackEventStream.listen(_broadcastState);
     _player.positionStream.listen(_positionController.add);
     _player.durationStream.listen(_syncDurationFromPlayer);
   }
 
-  Future<void> _init() async {
+  Future<AudioSession> _init() async {
     final session = await AudioSession.instance;
     await session.configure(const AudioSessionConfiguration.music());
+    return session;
+  }
+
+  Future<void> _activateAudioSession() async {
+    final session = await _audioSessionReady;
+    await session.setActive(true);
+  }
+
+  Future<void> _publishNowPlaying({MediaItem? item}) async {
+    if (!Platform.isIOS) return;
+    MediaItem? current = item;
+    try {
+      current ??= mediaItem.value;
+    } catch (_) {}
+    if (current == null) return;
+    try {
+      await _nowPlayingChannel.invokeMethod<void>('update', {
+        'title': current.title,
+        'artist': current.artist ?? 'Seerah Pod',
+        'duration': (current.duration ?? _player.duration ?? Duration.zero)
+                .inMilliseconds /
+            1000.0,
+        'position': _player.position.inMilliseconds / 1000.0,
+        'playing': _player.playing,
+      });
+    } catch (error) {
+      debugPrint('[NowPlaying] native update failed: $error');
+    }
   }
 
   bool _hasValidUrl(String? value) {
@@ -140,12 +177,9 @@ class SeerahAudioHandler extends BaseAudioHandler
         : (_hasNetworkUrl(coverImageUrl) ? coverImageUrl!.trim() : null);
     final resolvedCoverUri =
         resolvedCoverUrl == null ? null : Uri.parse(resolvedCoverUrl);
-    debugPrint(
-      '[AudioLoad] buildMediaItem | trackId="${(trackId ?? '').trim()}" | audio="${_shortenForLog(resolvedAudioUrl)}" | video="${_shortenForLog(resolvedVideoUrl)}" | cover="${_shortenForLog(resolvedCoverUri?.toString())}"',
-    );
     return MediaItem(
       id: resolvedAudioUrl,
-      album: 'SeerahPod',
+      album: 'Seerah Pod',
       title: safeTitle,
       artist: safeArtist,
       duration: duration,
@@ -160,16 +194,25 @@ class SeerahAudioHandler extends BaseAudioHandler
     );
   }
 
-  Future<void> _setActiveTrack(
-    MediaItem item, {
-    bool keepPlayingState = false,
-  }) async {
-    final shouldKeepPlaying = keepPlayingState && _player.playing;
+  Future<void> _setActiveTrack(MediaItem item, int requestId) async {
+    await _activateAudioSession();
     final effectiveSource = await _resolvePlaybackSource(item);
-    MediaItem activeItem = item;
+    await _player.pause();
+    // Publish metadata before waiting for the remote source to load. iOS uses
+    // this stream to create its Lock Screen / Control Center Now Playing card.
+    if (requestId != _trackLoadRequestId) return;
+    mediaItem.add(item);
+    unawaited(_publishNowPlaying(item: item));
     try {
       playbackState.add(
         playbackState.value.copyWith(
+          controls: const [
+            MediaControl.skipToPrevious,
+            MediaControl.pause,
+            MediaControl.skipToNext,
+          ],
+          systemActions: const {MediaAction.seek},
+          processingState: AudioProcessingState.loading,
           updatePosition: Duration.zero,
           bufferedPosition: Duration.zero,
           queueIndex:
@@ -179,34 +222,76 @@ class SeerahAudioHandler extends BaseAudioHandler
         ),
       );
     } catch (_) {}
+    Duration? loadedDuration;
+    var activeSourceItem = item;
     try {
-      final loadedDuration = await _player.setAudioSource(
+      loadedDuration = await _player.setAudioSource(
         AudioSource.uri(Uri.parse(effectiveSource)),
       );
-      await _applyPlaybackRate();
-      await _player.seek(Duration.zero);
-      final effectiveDuration = loadedDuration ?? item.duration;
-      activeItem = item.copyWith(duration: effectiveDuration);
-      mediaItem.add(activeItem);
     } catch (_) {
-      final fallbackItem = item.copyWith(id: _fallbackAudioUrl);
-      final loadedDuration = await _player
-          .setAudioSource(AudioSource.uri(Uri.parse(fallbackItem.id)));
-      await _applyPlaybackRate();
-      await _player.seek(Duration.zero);
-      final effectiveDuration = loadedDuration ?? item.duration;
-      activeItem = fallbackItem.copyWith(duration: effectiveDuration);
-      mediaItem.add(activeItem);
-      if (_trackQueueIndex >= 0 && _trackQueueIndex < _trackQueue.length) {
-        final updated = List<MediaItem>.from(_trackQueue);
-        updated[_trackQueueIndex] = activeItem;
-        _trackQueue = List<MediaItem>.unmodifiable(updated);
-        queue.add(_trackQueue);
-      }
+      if (requestId != _trackLoadRequestId) return;
+      loadedDuration = await _player.setAudioSource(
+        AudioSource.uri(Uri.parse(_fallbackAudioUrl)),
+      );
+      activeSourceItem = item.copyWith(id: _fallbackAudioUrl);
     }
+    await _applyPlaybackRate();
+    await _player.seek(Duration.zero);
+    if (requestId != _trackLoadRequestId) return;
+    final activeItem =
+        activeSourceItem.copyWith(duration: loadedDuration ?? item.duration);
+    mediaItem.add(activeItem);
+    _updateQueueDuration(activeItem);
+    unawaited(_publishNowPlaying(item: activeItem));
     await _syncRepeatModeForActiveItem(activeItem);
-    if (shouldKeepPlaying) {
-      await _player.play();
+  }
+
+  Future<void> _applyActiveTrackFromQueue({bool keepPlayingState = false}) {
+    _trackLoadRequestId += 1;
+    _resumeAfterLoad = keepPlayingState &&
+        (_player.playing || (_isApplyingTrackLoad && _resumeAfterLoad));
+    if (_isApplyingTrackLoad) return _pendingTrackLoad!;
+    final completion = Completer<void>();
+    _pendingTrackLoad = completion.future;
+    _isApplyingTrackLoad = true;
+    unawaited(_drainTrackLoads(completion));
+    return completion.future;
+  }
+
+  Future<void> _drainTrackLoads(Completer<void> completion) async {
+    try {
+      var appliedRequestId = 0;
+      while (appliedRequestId != _trackLoadRequestId) {
+        appliedRequestId = _trackLoadRequestId;
+        if (_trackQueueIndex < 0 || _trackQueueIndex >= _trackQueue.length) {
+          break;
+        }
+        final target = _trackQueue[_trackQueueIndex];
+        debugPrint(
+          '[Skip] loading index=$_trackQueueIndex title="${target.title}" requestId=$appliedRequestId',
+        );
+        try {
+          await _setActiveTrack(target, appliedRequestId);
+        } catch (_) {
+          if (appliedRequestId == _trackLoadRequestId) rethrow;
+        }
+      }
+      if (_resumeAfterLoad && _trackQueue.isNotEmpty) {
+        unawaited(_player.play());
+      }
+      completion.complete();
+    } catch (error, stack) {
+      await _player.pause();
+      playbackState.add(playbackState.value.copyWith(
+        processingState: AudioProcessingState.error,
+        playing: false,
+        errorCode: 1,
+        errorMessage: 'Unable to play this track.',
+      ));
+      completion.completeError(error, stack);
+    } finally {
+      _isApplyingTrackLoad = false;
+      _pendingTrackLoad = null;
     }
   }
 
@@ -255,7 +340,7 @@ class SeerahAudioHandler extends BaseAudioHandler
   }
 
   Future<void> _maybeAutoPlayNextOnCompletion() async {
-    if (_isSingleTrackRepeatEnabled) {
+    if (_isSkipping || _isApplyingTrackLoad || _isSingleTrackRepeatEnabled) {
       return;
     }
     if (!_autoPlayNext) {
@@ -267,9 +352,8 @@ class SeerahAudioHandler extends BaseAudioHandler
     if (_trackQueueIndex >= _trackQueue.length - 1) {
       return;
     }
-    _trackQueueIndex += 1;
-    await _setActiveTrack(_trackQueue[_trackQueueIndex]);
-    await _player.play();
+    await skipToNext();
+    unawaited(_player.play());
   }
 
   Future<void> _setQueueAndLoad({
@@ -283,7 +367,7 @@ class SeerahAudioHandler extends BaseAudioHandler
     _trackQueue = List<MediaItem>.unmodifiable(tracks);
     _trackQueueIndex = safeIndex;
     queue.add(_trackQueue);
-    await _setActiveTrack(_trackQueue[_trackQueueIndex]);
+    await _applyActiveTrackFromQueue();
   }
 
   bool get _isSingleTrackRepeatEnabled =>
@@ -417,27 +501,30 @@ class SeerahAudioHandler extends BaseAudioHandler
     await _setQueueAndLoad(tracks: [track], index: 0);
   }
 
+  void _updateQueueDuration(MediaItem current) {
+    final index = _trackQueue.indexWhere(
+      (item) => _repeatKeyForItem(item) == _repeatKeyForItem(current),
+    );
+    if (index < 0) return;
+    final updated = List<MediaItem>.from(_trackQueue);
+    updated[index] = updated[index].copyWith(duration: current.duration);
+    _trackQueue = List<MediaItem>.unmodifiable(updated);
+    queue.add(_trackQueue);
+  }
+
   void _syncDurationFromPlayer(Duration? duration) {
-    if (duration == null || duration <= Duration.zero) {
+    if (_isApplyingTrackLoad ||
+        _isSkipping ||
+        duration == null ||
+        duration <= Duration.zero) {
       return;
     }
-    try {
-      final current = mediaItem.value;
-      if (current == null) {
-        return;
-      }
-      if (current.duration == duration) {
-        return;
-      }
-      final updatedCurrent = current.copyWith(duration: duration);
-      mediaItem.add(updatedCurrent);
-      if (_trackQueueIndex >= 0 && _trackQueueIndex < _trackQueue.length) {
-        final updatedQueue = List<MediaItem>.from(_trackQueue);
-        updatedQueue[_trackQueueIndex] = updatedCurrent;
-        _trackQueue = List<MediaItem>.unmodifiable(updatedQueue);
-        queue.add(_trackQueue);
-      }
-    } catch (_) {}
+    final current = mediaItem.value;
+    if (current == null || current.duration == duration) return;
+    final updated = current.copyWith(duration: duration);
+    mediaItem.add(updated);
+    _updateQueueDuration(updated);
+    unawaited(_publishNowPlaying(item: updated));
   }
 
   @override
@@ -457,6 +544,9 @@ class SeerahAudioHandler extends BaseAudioHandler
       _trackQueueIndex = -1;
       queue.add(_trackQueue);
       mediaItem.add(null);
+      if (Platform.isIOS) {
+        unawaited(_nowPlayingChannel.invokeMethod<void>('clear'));
+      }
       _lastLoggedTrackId = null;
       _lastPlaying = false;
       _lastProcessingState = AudioProcessingState.idle;
@@ -504,18 +594,19 @@ class SeerahAudioHandler extends BaseAudioHandler
       if (queueTracks.isEmpty) {
         return false;
       }
-      int targetIndex = _toInt(queueIndexRaw, fallback: 0);
-      try {
-        final current = mediaItem.value;
-        if (current != null) {
-          final indexFromCurrent =
-              queueTracks.indexWhere((item) => item.id == current.id);
-          if (indexFromCurrent >= 0) {
-            targetIndex = indexFromCurrent;
-          }
-        }
-      } catch (_) {}
+      final target =
+          _trackQueueIndex >= 0 && _trackQueueIndex < _trackQueue.length
+              ? _trackQueue[_trackQueueIndex]
+              : mediaItem.value;
+      if (target == null) return false;
+      final targetIndex = queueTracks.indexWhere(
+        (item) => _repeatKeyForItem(item) == _repeatKeyForItem(target),
+      );
+      if (targetIndex < 0) return false;
 
+      debugPrint(
+        '[Skip] actionUpdateQueue | prevIndex=$_trackQueueIndex prevLen=${_trackQueue.length} -> newIndex=$targetIndex newLen=${queueTracks.length}',
+      );
       await _setQueueOnly(tracks: queueTracks, index: targetIndex);
       return true;
     }
@@ -557,7 +648,8 @@ class SeerahAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> play() async {
-    await _player.play();
+    await _activateAudioSession();
+    unawaited(_player.play());
   }
 
   @override
@@ -568,6 +660,7 @@ class SeerahAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> pause() async {
+    _resumeAfterLoad = false;
     await _player.pause();
     await _recordCurrentProgressEvent(notifyUi: true, force: true);
   }
@@ -602,32 +695,50 @@ class SeerahAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> skipToNext() async {
+    if (_isSkipping) {
+      debugPrint(
+        '[Skip] skipToNext IGNORED (already skipping) | index=$_trackQueueIndex',
+      );
+      return;
+    }
     if (_trackQueue.isEmpty || _trackQueueIndex >= _trackQueue.length - 1) {
       return;
     }
-    await _recordCurrentProgressEvent(notifyUi: true, force: true);
-    _trackQueueIndex += 1;
-    await _setActiveTrack(
-      _trackQueue[_trackQueueIndex],
-      keepPlayingState: true,
+    debugPrint(
+      '[Skip] skipToNext called | index $_trackQueueIndex -> ${_trackQueueIndex + 1}',
     );
+    _isSkipping = true;
+    try {
+      _trackQueueIndex += 1;
+      unawaited(_recordCurrentProgressEvent(notifyUi: true, force: true));
+      await _applyActiveTrackFromQueue(keepPlayingState: true);
+    } finally {
+      _isSkipping = false;
+    }
   }
 
   @override
   Future<void> skipToPrevious() async {
-    if (_player.position > const Duration(seconds: 3)) {
-      await _player.seek(Duration.zero);
+    if (_isSkipping) {
+      debugPrint(
+        '[Skip] skipToPrevious IGNORED (already skipping) | index=$_trackQueueIndex',
+      );
       return;
     }
     if (_trackQueue.isEmpty || _trackQueueIndex <= 0) {
       return;
     }
-    await _recordCurrentProgressEvent(notifyUi: true, force: true);
-    _trackQueueIndex -= 1;
-    await _setActiveTrack(
-      _trackQueue[_trackQueueIndex],
-      keepPlayingState: true,
+    debugPrint(
+      '[Skip] skipToPrevious called | index $_trackQueueIndex -> ${_trackQueueIndex - 1}',
     );
+    _isSkipping = true;
+    try {
+      _trackQueueIndex -= 1;
+      unawaited(_recordCurrentProgressEvent(notifyUi: true, force: true));
+      await _applyActiveTrackFromQueue(keepPlayingState: true);
+    } finally {
+      _isSkipping = false;
+    }
   }
 
   void _broadcastState(PlaybackEvent event) {
@@ -675,6 +786,7 @@ class SeerahAudioHandler extends BaseAudioHandler
           _player.playing ? MediaControl.pause : MediaControl.play,
           MediaControl.skipToNext,
         ],
+        systemActions: const {MediaAction.seek},
         androidCompactActionIndices: const [0, 1, 2],
         processingState: mappedState,
         playing: _player.playing,
@@ -688,6 +800,7 @@ class SeerahAudioHandler extends BaseAudioHandler
                 : null,
       ),
     );
+    unawaited(_publishNowPlaying());
   }
 
   void _logPlaybackStart(AudioProcessingState mappedState) {

@@ -39,6 +39,14 @@ class MiniPlayer extends ConsumerWidget {
     }
   }
 
+  MediaItem? _safeCurrentMediaItem(AudioHandler handler) {
+    try {
+      return handler.mediaItem.value;
+    } catch (_) {
+      return null;
+    }
+  }
+
   void _seekFromOffset({
     required double localDx,
     required double width,
@@ -59,6 +67,7 @@ class MiniPlayer extends ConsumerWidget {
 
     return StreamBuilder<MediaItem?>(
       stream: handler.mediaItem,
+      initialData: _safeCurrentMediaItem(handler),
       builder: (context, snapshot) {
         final item = snapshot.data;
         if (item == null) {

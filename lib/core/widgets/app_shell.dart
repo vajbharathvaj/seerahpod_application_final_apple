@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../paywall/playback_paywall_listener.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -16,14 +17,16 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).uri.toString();
     final showMiniPlayer = !location.startsWith(AppRoutes.player);
-    return Scaffold(
-      body: Stack(
-        children: [
-          child,
-          if (showMiniPlayer) const MiniPlayer(),
-        ],
+    return PlaybackPaywallListener(
+      child: Scaffold(
+        body: Stack(
+          children: [
+            child,
+            if (showMiniPlayer) const MiniPlayer(),
+          ],
+        ),
+        bottomNavigationBar: const _BottomNav(),
       ),
-      bottomNavigationBar: const _BottomNav(),
     );
   }
 }
@@ -52,45 +55,50 @@ class _BottomNav extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).uri.toString();
-    return Container(
-      height: 72,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.78),
-        border: Border(
-          top: BorderSide(
-            color: Colors.white.withOpacity(0.05),
+    return SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      child: Container(
+        height: 72,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.78),
+          border: Border(
+            top: BorderSide(
+              color: Colors.white.withOpacity(0.05),
+            ),
           ),
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _NavItem(
-            icon: Icons.home,
-            label: 'Home',
-            active: _isActive(location, AppRoutes.home),
-            onTap: () => _onNavigate(context, ref, route: AppRoutes.home),
-          ),
-          _NavItem(
-            icon: Icons.search,
-            label: 'Search',
-            active: _isActive(location, AppRoutes.search),
-            onTap: () => _onNavigate(context, ref, route: AppRoutes.search),
-          ),
-          _NavItem(
-            icon: Icons.library_music,
-            label: 'Library',
-            active: _isActive(location, AppRoutes.library),
-            onTap: () => _onNavigate(context, ref, route: AppRoutes.library),
-          ),
-          _NavItem(
-            icon: Icons.person_outline,
-            label: 'Profile',
-            active: _isActive(location, AppRoutes.profile),
-            onTap: () => _onNavigate(context, ref, route: AppRoutes.profile),
-          ),
-        ],
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _NavItem(
+              icon: Icons.home,
+              label: 'Home',
+              active: _isActive(location, AppRoutes.home),
+              onTap: () => _onNavigate(context, ref, route: AppRoutes.home),
+            ),
+            _NavItem(
+              icon: Icons.search,
+              label: 'Search',
+              active: _isActive(location, AppRoutes.search),
+              onTap: () => _onNavigate(context, ref, route: AppRoutes.search),
+            ),
+            _NavItem(
+              icon: Icons.library_music,
+              label: 'Library',
+              active: _isActive(location, AppRoutes.library),
+              onTap: () => _onNavigate(context, ref, route: AppRoutes.library),
+            ),
+            _NavItem(
+              icon: Icons.person_outline,
+              label: 'Profile',
+              active: _isActive(location, AppRoutes.profile),
+              onTap: () => _onNavigate(context, ref, route: AppRoutes.profile),
+            ),
+          ],
+        ),
       ),
     );
   }

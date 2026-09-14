@@ -35,11 +35,19 @@ class _SubscriptionBody extends ConsumerWidget {
       children: [
         _PlanCard(state: state),
         const SizedBox(height: 12),
-        if (state.error != null && state.error!.trim().isNotEmpty)
+        if (state.statusMessage != null &&
+            state.statusMessage!.trim().isNotEmpty)
+          _InlineNotice(
+            text: state.statusMessage!,
+            color: AppColors.glowGreen,
+          ),
+        if (state.error != null && state.error!.trim().isNotEmpty) ...[
+          const SizedBox(height: 12),
           _InlineNotice(
             text: state.error!,
             color: const Color(0xFFD07C7C),
           ),
+        ],
       ],
     );
   }
@@ -61,10 +69,10 @@ class _PlanCard extends ConsumerWidget {
         state.isRestoring;
 
     if (!state.isStoreAvailable) {
-      primaryLabel = 'Play Store unavailable';
+      primaryLabel = '$subscriptionStoreName unavailable';
       onPrimary = null;
     } else if (state.hasActiveEntitlement) {
-      primaryLabel = 'Manage in Play Store';
+      primaryLabel = 'Manage in $subscriptionStoreName';
       onPrimary = isBusy
           ? null
           : () => unawaited(
@@ -81,13 +89,20 @@ class _PlanCard extends ConsumerWidget {
       primaryLabel = 'Waiting for confirmation...';
       onPrimary = null;
     } else {
-      primaryLabel = 'Subscribe';
-      onPrimary = null;
+      primaryLabel = state.isLoading ? 'Loading...' : 'Retry loading plan';
+      onPrimary = state.isLoading
+          ? null
+          : () => unawaited(
+                controller.refresh(
+                  showLoading: true,
+                  forceGoogleRefresh: true,
+                ),
+              );
     }
 
     final title = state.product?.title.trim().isNotEmpty == true
         ? state.product!.title
-        : 'Plan unavailable';
+        : fallbackPremiumPlanTitle;
     final renewalText = state.renewalDate != null
         ? (state.isCancellationPending
             ? 'Will cancel on ${_formatDate(state.renewalDate!)}'
@@ -96,7 +111,7 @@ class _PlanCard extends ConsumerWidget {
             ? 'Premium is active on this account'
             : state.isStoreAvailable
                 ? 'Auto-renewing subscription'
-                : 'Connect to Google Play and refresh';
+                : 'Connect to $subscriptionStoreName and refresh';
 
     final (badgeLabel, badgeColor) = _subscriptionBadge(state);
 
@@ -108,14 +123,14 @@ class _PlanCard extends ConsumerWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withOpacity(0.09),
-            Colors.white.withOpacity(0.02),
+            Colors.white.withValues(alpha: 0.09),
+            Colors.white.withValues(alpha: 0.02),
           ],
         ),
-        border: Border.all(color: AppColors.glowGreen.withOpacity(0.32)),
+        border: Border.all(color: AppColors.glowGreen.withValues(alpha: 0.32)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
@@ -131,8 +146,8 @@ class _PlanCard extends ConsumerWidget {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  color: badgeColor.withOpacity(0.18),
-                  border: Border.all(color: badgeColor.withOpacity(0.45)),
+                  color: badgeColor.withValues(alpha: 0.18),
+                  border: Border.all(color: badgeColor.withValues(alpha: 0.45)),
                 ),
                 child: Text(
                   badgeLabel,
@@ -150,7 +165,7 @@ class _PlanCard extends ConsumerWidget {
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.glowGreen.withOpacity(0.9),
+                    color: AppColors.glowGreen.withValues(alpha: 0.9),
                   ),
                 ),
             ],
@@ -169,7 +184,7 @@ class _PlanCard extends ConsumerWidget {
             style: AppTextStyles.brandTitle.copyWith(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: AppColors.glowGreen.withOpacity(0.95),
+              color: AppColors.glowGreen.withValues(alpha: 0.95),
             ),
           ),
           const SizedBox(height: 6),
@@ -186,8 +201,8 @@ class _PlanCard extends ConsumerWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.glowGreen,
                 foregroundColor: Colors.black,
-                disabledBackgroundColor: Colors.white.withOpacity(0.18),
-                disabledForegroundColor: Colors.white.withOpacity(0.72),
+                disabledBackgroundColor: Colors.white.withValues(alpha: 0.18),
+                disabledForegroundColor: Colors.white.withValues(alpha: 0.72),
                 shape: const StadiumBorder(),
               ),
               child: Text(
@@ -219,7 +234,7 @@ class _PlanCard extends ConsumerWidget {
   if (!state.isStoreAvailable) {
     return ('UNAVAILABLE', const Color(0xFFD07C7C));
   }
-  return ('NOT SUBSCRIBED', Colors.white.withOpacity(0.82));
+  return ('NOT SUBSCRIBED', Colors.white.withValues(alpha: 0.82));
 }
 
 class _InlineNotice extends StatelessWidget {
@@ -235,14 +250,14 @@ class _InlineNotice extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: color.withOpacity(0.12),
-        border: Border.all(color: color.withOpacity(0.45)),
+        color: color.withValues(alpha: 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
       ),
       child: Text(
         text,
         style: AppTextStyles.subtitle.copyWith(
           fontSize: 12,
-          color: Colors.white.withOpacity(0.92),
+          color: Colors.white.withValues(alpha: 0.92),
         ),
       ),
     );
@@ -312,7 +327,7 @@ class _BackgroundLayers extends StatelessWidget {
                   radius: 1.2,
                   colors: [
                     Colors.transparent,
-                    Colors.black.withOpacity(0.7),
+                    Colors.black.withValues(alpha: 0.7),
                   ],
                   stops: const [0.6, 1.0],
                 ),

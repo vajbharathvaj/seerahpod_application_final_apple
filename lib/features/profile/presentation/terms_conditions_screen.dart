@@ -27,7 +27,7 @@ class TermsConditionsScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [
                 SelectableText(
-                  'SeerahPod Terms & Conditions',
+                  'Seerah Pod Terms & Conditions',
                   style: AppTextStyles.brandTitle.copyWith(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
@@ -42,12 +42,12 @@ class TermsConditionsScreen extends StatelessWidget {
                 const _PolicySection(
                   title: '1. Acceptance of Terms',
                   body:
-                      'By using SeerahPod, you agree to these Terms & Conditions.',
+                      'By using Seerah Pod, you agree to these Terms & Conditions.',
                 ),
                 const _PolicySection(
                   title: '2. Use of the App',
                   body:
-                      'SeerahPod is provided for personal, non-commercial use and for educational and informational purposes.',
+                      'Seerah Pod is provided for personal, non-commercial use and for educational and informational purposes.',
                 ),
                 const _PolicySection(
                   title: '3. User Accounts',
@@ -57,7 +57,7 @@ class TermsConditionsScreen extends StatelessWidget {
                 const _PolicySection(
                   title: '4. Content Ownership',
                   body:
-                      'All SeerahPod content, including audio, text, and branding, is owned by SeerahPod and may not be copied or distributed without permission.',
+                      'All Seerah Pod content, including audio, text, and branding, is owned by Seerah Pod and may not be copied or distributed without permission.',
                 ),
                 const _PolicySection(
                   title: '5. Acceptable Use',
@@ -72,7 +72,7 @@ class TermsConditionsScreen extends StatelessWidget {
                 const _PolicySection(
                   title: '7. Limitation of Liability',
                   body:
-                      'SeerahPod is not responsible for service interruptions or for personal interpretation of content.',
+                      'Seerah Pod is not responsible for service interruptions or for personal interpretation of content.',
                 ),
                 const _PolicySection(
                   title: '8. Termination',
@@ -86,12 +86,12 @@ class TermsConditionsScreen extends StatelessWidget {
                 const _PolicySection(
                   title: '10. Contact',
                   body:
-                      'SeerahPod Support Team\nEmail: privacy@seerahpod.com\nSupport: In-app Help & Support chat',
+                      'Seerah Pod Support Team\nEmail: privacy@seerahpod.com\nSupport: In-app Help & Support chat',
                 ),
                 const _PolicySection(
                   title: '11. Subscription & Refund Policy',
                   body:
-                      'All subscriptions are prepaid and non-refundable, except where required by applicable laws or platform policies.\n\nSubscriptions renew automatically unless cancelled before the current billing cycle ends.\n\nUsers can manage or cancel subscriptions in their Google Play or Apple App Store account settings.\n\nEligible refund requests must be processed through the platform billing system used for purchase. SeerahPod does not directly issue refunds for third-party platform purchases.',
+                      'All subscriptions are prepaid and non-refundable, except where required by applicable laws or platform policies.\n\nSubscriptions renew automatically unless cancelled before the current billing cycle ends.\n\nUsers can manage or cancel subscriptions in their Google Play or Apple App Store account settings.\n\nEligible refund requests must be processed through the platform billing system used for purchase. Seerah Pod does not directly issue refunds for third-party platform purchases.',
                 ),
               ],
             ),

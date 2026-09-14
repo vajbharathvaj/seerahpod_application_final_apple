@@ -4,6 +4,13 @@ import '../data/auth_api.dart';
 import '../data/auth_models.dart';
 import '../data/auth_storage.dart';
 
+const _invalidCredentialsMessage = 'Invalid credentials.';
+const _invalidVerificationCodeMessage = 'Invalid verification code.';
+
+String _friendlyLoginError(Object _) => _invalidCredentialsMessage;
+
+String _friendlyMfaError(Object _) => _invalidVerificationCodeMessage;
+
 class AuthState {
   final bool isLoading;
   final AuthUser? user;
@@ -150,7 +157,7 @@ class AuthController extends StateNotifier<AuthState> {
       if (session == null) {
         state = state.copyWith(
           isLoading: false,
-          error: 'Authentication failed.',
+          error: _invalidCredentialsMessage,
         );
         return false;
       }
@@ -165,7 +172,10 @@ class AuthController extends StateNotifier<AuthState> {
       );
       return true;
     } catch (err) {
-      state = state.copyWith(isLoading: false, error: err.toString());
+      state = state.copyWith(
+        isLoading: false,
+        error: _friendlyLoginError(err),
+      );
       return false;
     }
   }
@@ -191,7 +201,10 @@ class AuthController extends StateNotifier<AuthState> {
       );
       return true;
     } catch (err) {
-      state = state.copyWith(isLoading: false, error: err.toString());
+      state = state.copyWith(
+        isLoading: false,
+        error: _friendlyMfaError(err),
+      );
       return false;
     }
   }
@@ -241,7 +254,47 @@ class AuthController extends StateNotifier<AuthState> {
       );
       return true;
     } catch (err) {
-      state = state.copyWith(isLoading: false, error: err.toString());
+      state = state.copyWith(
+        isLoading: false,
+        error: _friendlyLoginError(err),
+      );
+      return false;
+    }
+  }
+
+  Future<bool> loginWithAppleToken({
+    required String identityToken,
+    String? authorizationCode,
+    String? email,
+    String? givenName,
+    String? familyName,
+    String? userIdentifier,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final session = await _api.loginWithAppleToken(
+        identityToken: identityToken,
+        authorizationCode: authorizationCode,
+        email: email,
+        givenName: givenName,
+        familyName: familyName,
+        userIdentifier: userIdentifier,
+      );
+      await _persistSession(session);
+      state = state.copyWith(
+        isLoading: false,
+        user: session.user,
+        accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+        clearMfa: true,
+        clearError: true,
+      );
+      return true;
+    } catch (err) {
+      state = state.copyWith(
+        isLoading: false,
+        error: _friendlyLoginError(err),
+      );
       return false;
     }
   }

@@ -1097,7 +1097,7 @@ class _ResultLoopingNetworkVideoState
       final controller = VideoPlayerController.networkUrl(
         uri,
         videoPlayerOptions: VideoPlayerOptions(
-          mixWithOthers: true,
+          mixWithOthers: false,
         ),
       );
       try {

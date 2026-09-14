@@ -41,7 +41,7 @@ class ActivityScreen extends StatelessWidget {
                 SizedBox(height: 18),
                 _SectionTitle('Saved podcasts'),
                 _ActivityRow(
-                  title: 'SeerahPod Daily',
+                  title: 'Seerah Pod Daily',
                   subtitle: 'New episodes every morning',
                 ),
                 _ActivityRow(

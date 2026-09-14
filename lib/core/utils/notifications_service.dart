@@ -10,8 +10,8 @@ class NotificationsService {
 
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
     'seerahpod_general_fresh',
-    'SeerahPod Alerts',
-    description: 'General notifications for SeerahPod',
+    'Seerah Pod Alerts',
+    description: 'General notifications for Seerah Pod',
     importance: Importance.high,
   );
 
@@ -70,8 +70,8 @@ class NotificationsService {
 
     const androidDetails = AndroidNotificationDetails(
       'seerahpod_general_fresh',
-      'SeerahPod Alerts',
-      channelDescription: 'General notifications for SeerahPod',
+      'Seerah Pod Alerts',
+      channelDescription: 'General notifications for Seerah Pod',
       importance: Importance.high,
       priority: Priority.high,
       visibility: NotificationVisibility.public,

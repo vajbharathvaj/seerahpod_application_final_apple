@@ -205,7 +205,7 @@ class _SubscriptionCard extends ConsumerWidget {
     final billing = ref.watch(subscriptionBillingControllerProvider);
     final title = billing.product?.title.trim().isNotEmpty == true
         ? billing.product!.title
-        : 'SeerahPod Premium';
+        : fallbackPremiumPlanTitle;
     final subtitle = _subscriptionSubtitle(billing);
 
     return Container(
@@ -272,10 +272,10 @@ class _SubscriptionCard extends ConsumerWidget {
 
   static String _subscriptionSubtitle(SubscriptionBillingState billing) {
     if (billing.isLoading && billing.product == null) {
-      return 'Fetching live plan details from Google Play...';
+      return 'Fetching live plan details from $subscriptionStoreName...';
     }
     if (!billing.isStoreAvailable) {
-      return 'Google Play Billing unavailable on this device';
+      return '$subscriptionStoreName billing unavailable on this device';
     }
     if (billing.hasActiveEntitlement) {
       if (billing.renewalDate != null) {
@@ -288,7 +288,7 @@ class _SubscriptionCard extends ConsumerWidget {
     if (billing.product != null) {
       return subscriptionProductPriceText(billing.product);
     }
-    return 'Tap Manage to fetch and subscribe';
+    return subscriptionProductPriceText(null);
   }
 
   static String _formatDate(DateTime dateTime) {
@@ -373,7 +373,7 @@ class _SettingsGroup extends StatelessWidget {
         ),
         _SettingsRow(
           icon: Icons.info_outline,
-          label: 'About SeerahPod',
+          label: 'About Seerah Pod',
           onTap: () => context.push(AppRoutes.about),
         ),
       ],

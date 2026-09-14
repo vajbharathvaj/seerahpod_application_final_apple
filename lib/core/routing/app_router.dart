@@ -144,6 +144,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const SongsScreen(),
           ),
           GoRoute(
+            path: AppRoutes.profile,
+            builder: (context, state) => const ProfileScreen(),
+          ),
+          GoRoute(
             path: AppRoutes.player,
             builder: (context, state) {
               final track = state.extra is PlayerTrackData
@@ -153,10 +157,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             },
           ),
         ],
-      ),
-      GoRoute(
-        path: AppRoutes.profile,
-        builder: (context, state) => const ProfileScreen(),
       ),
       GoRoute(
         path: AppRoutes.account,

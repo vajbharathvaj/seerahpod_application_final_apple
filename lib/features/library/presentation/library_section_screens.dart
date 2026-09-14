@@ -981,7 +981,7 @@ class _TrackTileLoopingVideoState extends State<_TrackTileLoopingVideo> {
       final controller = VideoPlayerController.networkUrl(
         uri,
         videoPlayerOptions: VideoPlayerOptions(
-          mixWithOthers: true,
+          mixWithOthers: false,
         ),
       );
       try {
@@ -1152,4 +1152,3 @@ class _Error extends StatelessWidget {
         ),
       );
 }
-

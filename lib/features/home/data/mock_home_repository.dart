@@ -30,7 +30,7 @@ class MockHomeRepository implements HomeRepository {
       ListeningItem(
         id: 'mock-continue-3',
         title: 'Faith & Focus',
-        author: 'SeerahPod',
+        author: 'Seerah Pod',
         progress: 0.82,
         artworkLabel: 'FF',
         audioUrl: 'https://cdn.example.com/mock-continue-3.mp3',
@@ -88,7 +88,7 @@ class MockHomeRepository implements HomeRepository {
     return const [
       PodcastItem(
         title: 'The Modern Seerah',
-        author: 'SeerahPod',
+        author: 'Seerah Pod',
         artworkLabel: 'MS',
       ),
       PodcastItem(
@@ -112,7 +112,7 @@ class MockHomeRepository implements HomeRepository {
       RecentItem(
         id: 'mock-recently-played-1',
         title: 'The Quiet Mind',
-        author: 'SeerahPod',
+        author: 'Seerah Pod',
         artworkLabel: 'QM',
         audioUrl: 'https://cdn.example.com/mock-recent-1.mp3',
         durationSeconds: 1440,
@@ -121,7 +121,7 @@ class MockHomeRepository implements HomeRepository {
       RecentItem(
         id: 'mock-recently-played-2',
         title: 'Night Drive',
-        author: 'SeerahPod',
+        author: 'Seerah Pod',
         artworkLabel: 'ND',
         audioUrl: 'https://cdn.example.com/mock-recent-2.mp3',
         durationSeconds: 1860,
@@ -130,7 +130,7 @@ class MockHomeRepository implements HomeRepository {
       RecentItem(
         id: 'mock-recently-played-3',
         title: 'Pilgrim Notes',
-        author: 'SeerahPod',
+        author: 'Seerah Pod',
         artworkLabel: 'PN',
         audioUrl: 'https://cdn.example.com/mock-recent-3.mp3',
         durationSeconds: 1320,
@@ -139,7 +139,7 @@ class MockHomeRepository implements HomeRepository {
       RecentItem(
         id: 'mock-recently-played-4',
         title: 'Ocean Tones',
-        author: 'SeerahPod',
+        author: 'Seerah Pod',
         artworkLabel: 'OT',
         audioUrl: 'https://cdn.example.com/mock-recent-4.mp3',
         durationSeconds: 1650,

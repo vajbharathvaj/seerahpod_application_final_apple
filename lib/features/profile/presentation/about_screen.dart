@@ -18,7 +18,7 @@ class AboutScreen extends StatelessWidget {
             Navigator.of(context).maybePop();
           },
         ),
-        title: const Text('About SeerahPod'),
+        title: const Text('About Seerah Pod'),
       ),
       body: Stack(
         children: [
@@ -28,7 +28,7 @@ class AboutScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [
                 Text(
-                  'SeerahPod',
+                  'Seerah Pod',
                   style: AppTextStyles.brandTitle.copyWith(
                     fontSize: 22,
                     fontWeight: FontWeight.w600,
@@ -55,7 +55,7 @@ class AboutScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  '(c) 2026 SeerahPod. All rights reserved.',
+                  '(c) 2026 Seerah Pod. All rights reserved.',
                   style: AppTextStyles.subtitle.copyWith(fontSize: 12),
                 ),
               ],

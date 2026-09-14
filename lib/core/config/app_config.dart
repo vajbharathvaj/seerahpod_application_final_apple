@@ -12,4 +12,12 @@ class AppConfig {
   static String get googleServerClientId {
     return (dotenv.env['GOOGLE_SERVER_CLIENT_ID'] ?? '').trim();
   }
+
+  static String get googleIosClientId {
+    final fromStandardKey = (dotenv.env['GOOGLE_IOS_CLIENT_ID'] ?? '').trim();
+    if (fromStandardKey.isNotEmpty) {
+      return fromStandardKey;
+    }
+    return (dotenv.env['seerah_app_release'] ?? '').trim();
+  }
 }

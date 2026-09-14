@@ -1,6 +1,6 @@
 {
-    "name": "SeerahPod",
-    "short_name": "SeerahPod",
+    "name": "Seerah Pod",
+    "short_name": "Seerah Pod",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

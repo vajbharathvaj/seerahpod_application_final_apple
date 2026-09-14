@@ -71,8 +71,9 @@ class _PlaybackSettingsScreenState
                       controller.updateBackgroundPlayEnabled(val),
                 ),
                 _ToggleRow(
-                  title: 'Downloads on Wi-Fi only',
-                  description: 'Restrict downloads to Wi-Fi networks.',
+                      title: 'Download using Wi-Fi only',
+                      description:
+                          'When enabled, downloads are restricted to Wi-Fi.',
                   value: settings.downloadOverWifiOnly,
                   enabled: !state.isLoading,
                   onChanged: (val) =>

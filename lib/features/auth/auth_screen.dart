@@ -1,13 +1,80 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/routing/app_routes.dart';
+import 'presentation/auth_providers.dart';
 
-class AuthScreen extends StatelessWidget {
+class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
+
+  @override
+  ConsumerState<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends ConsumerState<AuthScreen> {
+  bool _appleLoading = false;
+
+  Future<void> _signInWithApple() async {
+    if (_appleLoading || kIsWeb || !Platform.isIOS) return;
+    setState(() => _appleLoading = true);
+    try {
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: const [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+      ).timeout(const Duration(seconds: 30));
+      final token = credential.identityToken?.trim();
+      if (token == null || token.isEmpty) throw StateError('Missing token');
+      final ok =
+          await ref.read(authControllerProvider.notifier).loginWithAppleToken(
+                identityToken: token,
+                authorizationCode: credential.authorizationCode,
+                email: credential.email,
+                givenName: credential.givenName,
+                familyName: credential.familyName,
+                userIdentifier: credential.userIdentifier,
+              );
+      if (!mounted) return;
+      if (ok) {
+        context.go(AppRoutes.home);
+      } else {
+        final message = ref.read(authControllerProvider).error ??
+            'Unable to sign in with Apple. Please try again.';
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    } on SignInWithAppleAuthorizationException catch (error) {
+      if (mounted && error.code != AuthorizationErrorCode.canceled) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to sign in with Apple.')),
+        );
+      }
+    } on TimeoutException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Apple Sign-In timed out.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to sign in with Apple.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _appleLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +166,7 @@ class AuthScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 28),
                       Text(
-                        'Welcome to SeerahPod',
+                        'Welcome to Seerah Pod',
                         style: AppTextStyles.brandTitle.copyWith(
                           fontSize: 30,
                           fontWeight: FontWeight.w600,
@@ -123,21 +190,12 @@ class AuthScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       _SecondaryButton(
-                        label: 'Continue with Google',
-                        icon: Icons.g_mobiledata_rounded,
-                        onPressed: () {
-                          context.push(AppRoutes.oauth);
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      const SizedBox(height: 18),
-                      TextButton(
-                        onPressed: () {},
-                        style: TextButton.styleFrom(
-                          foregroundColor:
-                              AppColors.textSecondary.withOpacity(0.85),
-                        ),
-                        child: const Text('Log in'),
+                        label: _appleLoading
+                            ? 'Connecting to Apple...'
+                            : 'Sign in with Apple',
+                        icon: Icons.apple_rounded,
+                        onPressed:
+                            _appleLoading ? null : _signInWithApple,
                       ),
                     ],
                   ),
@@ -187,7 +245,7 @@ class _PrimaryButton extends StatelessWidget {
 class _SecondaryButton extends StatelessWidget {
   final String label;
   final IconData icon;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   const _SecondaryButton({
     required this.label,

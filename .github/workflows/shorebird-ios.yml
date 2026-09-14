@@ -1,0 +1,56 @@
+name: Shorebird iOS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - new
+
+permissions:
+  contents: read
+
+env:
+  SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out Apple branch
+        uses: actions/checkout@v4
+
+      - name: Set up Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Create runtime configuration
+        run: cp .env.example .env
+
+      - name: Set up Flutter for unsigned fallback
+        if: env.SHOREBIRD_TOKEN == ''
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.9
+          channel: stable
+          cache: true
+
+      - name: Build Shorebird iOS release without signing
+        if: env.SHOREBIRD_TOKEN != ''
+        run: shorebird release ios --flutter-version=3.38.9 --no-codesign
+
+      - name: Build unsigned iOS app
+        if: env.SHOREBIRD_TOKEN == ''
+        run: flutter build ios --release --no-codesign
+
+      - name: Upload iOS build
+        uses: actions/upload-artifact@v4
+        with:
+          name: seerahpod-ios-${{ github.sha }}
+          path: |
+            build/ios/archive/*.xcarchive
+            build/ios/iphoneos/Runner.app
+          if-no-files-found: error
+          retention-days: 14

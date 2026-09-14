@@ -154,19 +154,48 @@ class AuthApi {
 
   Future<AuthLoginResult> login(
       {required String email, required String password}) async {
-    final payload = await _requestJson(
-      method: 'POST',
-      path: '/api/v1/auth/login/',
-      body: {'email': email, 'password': password},
-    );
-    if (payload['mfa_required'] == true) {
+    Future<Map<String, dynamic>> requestWith(Map<String, dynamic> body) {
+      return _requestJson(
+        method: 'POST',
+        path: '/api/v1/auth/login/',
+        body: body,
+      );
+    }
+
+    Map<String, dynamic> payload;
+    try {
+      payload = await requestWith({'email': email, 'password': password});
+    } on AuthApiException catch (err) {
+      final canRetryWithUsername =
+          err.statusCode == 400 || err.statusCode == 401;
+      if (!canRetryWithUsername) {
+        rethrow;
+      }
+      payload = await requestWith({'username': email, 'password': password});
+    }
+
+    final mfaToken = (payload['mfa_token'] ??
+            payload['authentication_id'] ??
+            payload['auth_id'] ??
+            payload['authenticationId'] ??
+            '')
+        .toString();
+    final mfaRequired = payload['mfa_required'] == true ||
+        (mfaToken.isNotEmpty &&
+            ((payload['access_token'] ?? '').toString().isEmpty));
+    if (mfaRequired) {
       final user = AuthUser.fromJson(
           (payload['user'] as Map?)?.cast<String, dynamic>() ?? const {});
       return AuthLoginResult(
         mfaRequired: true,
-        mfaToken: (payload['mfa_token'] ?? '').toString(),
-        mfaDelivery: (payload['mfa_delivery'] ?? '').toString(),
-        mfaEmail: (payload['mfa_email'] ?? '').toString(),
+        mfaToken: mfaToken,
+        mfaDelivery:
+            (payload['mfa_delivery'] ?? payload['delivery'] ?? '').toString(),
+        mfaEmail: (payload['mfa_email'] ??
+                payload['masked_email'] ??
+                payload['email'] ??
+                '')
+            .toString(),
         user: user,
       );
     }
@@ -202,6 +231,45 @@ class AuthApi {
     final payload = await _requestJson(
       method: 'POST',
       path: '/api/v1/auth/google/',
+      body: requestBody,
+    );
+    return AuthSession.fromJson(payload);
+  }
+
+  Future<AuthSession> loginWithAppleToken({
+    required String identityToken,
+    String? authorizationCode,
+    String? email,
+    String? givenName,
+    String? familyName,
+    String? userIdentifier,
+  }) async {
+    final trimmedIdentityToken = identityToken.trim();
+    if (trimmedIdentityToken.isEmpty) {
+      throw const AuthApiException(
+        'Apple sign-in did not return an identity token.',
+      );
+    }
+
+    final requestBody = <String, dynamic>{
+      'id_token': trimmedIdentityToken,
+      if ((authorizationCode ?? '').trim().isNotEmpty)
+        'authorization_code': authorizationCode!.trim(),
+      if ((email ?? '').trim().isNotEmpty) 'email': email!.trim(),
+      if ((givenName ?? '').trim().isNotEmpty) 'given_name': givenName!.trim(),
+      if ((familyName ?? '').trim().isNotEmpty)
+        'family_name': familyName!.trim(),
+      if ((userIdentifier ?? '').trim().isNotEmpty)
+        'user_identifier': userIdentifier!.trim(),
+    };
+
+    debugPrint(
+      'POST /api/v1/auth/apple/ payload keys: ${requestBody.keys.join(", ")}',
+    );
+
+    final payload = await _requestJson(
+      method: 'POST',
+      path: '/api/v1/auth/apple/',
       body: requestBody,
     );
     return AuthSession.fromJson(payload);
@@ -275,16 +343,42 @@ class AuthApi {
     return payload;
   }
 
+  Future<Map<String, dynamic>> verifyAppleBilling({
+    required String accessToken,
+    required String signedTransactionInfo,
+    required String productId,
+    String? transactionId,
+    String? source,
+  }) async {
+    final payload = await _requestJson(
+      method: 'POST',
+      path: '/api/v1/billing/apple/verify/',
+      accessToken: accessToken,
+      body: {
+        'signedTransactionInfo': signedTransactionInfo,
+        'productId': productId,
+        if ((transactionId ?? '').trim().isNotEmpty)
+          'transactionId': transactionId!.trim(),
+        if ((source ?? '').trim().isNotEmpty) 'source': source!.trim(),
+      },
+    );
+    return payload;
+  }
+
   Future<Map<String, dynamic>> getSubscriptionStatus({
     required String accessToken,
     bool forceGoogleRefresh = false,
+    bool forceAppleRefresh = false,
   }) async {
+    final queryParameters = <String, String>{
+      if (forceGoogleRefresh) 'force_google_refresh': '1',
+      if (forceAppleRefresh) 'force_apple_refresh': '1',
+    };
     final payload = await _requestJson(
       method: 'GET',
       path: '/api/v1/auth/subscription/status/',
       accessToken: accessToken,
-      queryParameters:
-          forceGoogleRefresh ? const {'force_google_refresh': '1'} : null,
+      queryParameters: queryParameters.isEmpty ? null : queryParameters,
     );
     return payload;
   }
@@ -377,14 +471,31 @@ class AuthApi {
     required String mfaToken,
     required String code,
   }) async {
-    final payload = await _requestJson(
-      method: 'POST',
-      path: '/api/v1/auth/login/2fa/verify/',
-      body: {
+    Future<Map<String, dynamic>> requestWith(Map<String, dynamic> body) {
+      return _requestJson(
+        method: 'POST',
+        path: '/api/v1/auth/login/2fa/verify/',
+        body: body,
+      );
+    }
+
+    Map<String, dynamic> payload;
+    try {
+      payload = await requestWith({
         'mfa_token': mfaToken,
         'code': code,
-      },
-    );
+      });
+    } on AuthApiException catch (err) {
+      final canRetryWithAuthenticationId =
+          err.statusCode == 400 || err.statusCode == 401;
+      if (!canRetryWithAuthenticationId) {
+        rethrow;
+      }
+      payload = await requestWith({
+        'authentication_id': mfaToken,
+        'code': code,
+      });
+    }
     return AuthSession.fromJson(payload);
   }
 

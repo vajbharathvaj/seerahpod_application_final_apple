@@ -406,6 +406,26 @@ class _CategoryTracksScreenState extends ConsumerState<CategoryTracksScreen> {
       if (_pendingTrackId != selected.id) {
         setState(() => _pendingTrackId = selected.id);
       }
+      // Queue/queueIndex are sent up front (not left to the later
+      // _syncQueueInBackground call) so Next/Previous have somewhere to go
+      // immediately - without this, the handler starts with a queue of
+      // just this one track, and tapping Next right after starting
+      // playback does nothing until the background sync lands.
+      final queuePayload = _tracks
+          .map(
+            (row) => <String, dynamic>{
+              'trackId': row.id,
+              'title': row.title,
+              'artist': row.author,
+              'audioUrl': resolveMediaUrl(row.audioUrl),
+              'videoUrl': resolveMediaUrl(row.videoUrl),
+              'coverImageUrl': resolveMediaUrl(row.coverImageUrl),
+              'coverImageUrls': resolveMediaUrls(row.coverImageUrls),
+              'durationSeconds': row.durationSeconds,
+              'source': 'search',
+            },
+          )
+          .toList(growable: false);
       await handler.customAction(
         SeerahAudioHandler.actionLoadTrack,
         <String, dynamic>{
@@ -419,6 +439,8 @@ class _CategoryTracksScreenState extends ConsumerState<CategoryTracksScreen> {
           'durationSeconds': selected.durationSeconds,
           'source': 'search',
           'accessToken': accessToken,
+          'queue': queuePayload,
+          'queueIndex': index,
         },
       );
       await handler.play();
@@ -832,7 +854,7 @@ class _TrackArtworkState extends State<_TrackArtwork> {
       final controller = VideoPlayerController.networkUrl(
         uri,
         videoPlayerOptions: VideoPlayerOptions(
-          mixWithOthers: true,
+          mixWithOthers: false,
         ),
       );
       try {
@@ -977,4 +999,3 @@ class _BackgroundLayers extends StatelessWidget {
     );
   }
 }
-

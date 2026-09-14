@@ -51,7 +51,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [
                 SelectableText(
-                  'SeerahPod Privacy Policy',
+                  'Seerah Pod Privacy Policy',
                   style: AppTextStyles.brandTitle.copyWith(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
@@ -66,7 +66,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 const _PolicySection(
                   title: '1. Scope',
                   body:
-                      'This Privacy Policy explains how SeerahPod collects, uses, stores, and discloses personal information when you use our mobile applications, websites, and related services (the "Service"). By using SeerahPod, you agree to this Privacy Policy.',
+                      'This Privacy Policy explains how Seerah Pod collects, uses, stores, and discloses personal information when you use our mobile applications, websites, and related services (the "Service"). By using Seerah Pod, you agree to this Privacy Policy.',
                 ),
                 const _PolicySection(
                   title: '2. Information We Collect',
@@ -111,7 +111,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 const _PolicySection(
                   title: '10. Children\'s Privacy',
                   body:
-                      'SeerahPod is not directed to children under 13 (or the minimum age required by local law), and we do not knowingly collect personal information from children without legally valid consent. If you believe a child has provided personal information, contact us to request deletion.',
+                      'Seerah Pod is not directed to children under 13 (or the minimum age required by local law), and we do not knowingly collect personal information from children without legally valid consent. If you believe a child has provided personal information, contact us to request deletion.',
                 ),
                 const _PolicySection(
                   title: '11. Your Rights and Choices',
@@ -121,7 +121,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 const _PolicySection(
                   title: '12. Account and Data Deletion Requests',
                   body:
-                      'To request deletion of your account or personal data, contact SeerahPod Support in-app or email privacy@seerahpod.com from your registered account email. We may need to verify your identity before processing the request.',
+                      'To request deletion of your account or personal data, contact Seerah Pod Support in-app or email privacy@seerahpod.com from your registered account email. We may need to verify your identity before processing the request.',
                 ),
                 Container(
                   margin: const EdgeInsets.only(bottom: 12),
@@ -157,7 +157,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 const _PolicySection(
                   title: '14. Contact',
                   body:
-                      'SeerahPod Privacy Team\nEmail: privacy@seerahpod.com\nSupport: In-app Help & Support chat',
+                      'Seerah Pod Privacy Team\nEmail: privacy@seerahpod.com\nSupport: In-app Help & Support chat',
                 ),
               ],
             ),

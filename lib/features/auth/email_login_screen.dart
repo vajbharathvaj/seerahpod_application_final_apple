@@ -37,7 +37,7 @@ class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
 
   Future<void> _submit() async {
     final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
+    final password = _passwordController.text;
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Email and password are required.')),
@@ -75,7 +75,7 @@ class _EmailLoginScreenState extends ConsumerState<EmailLoginScreen> {
       }
     }
     final error =
-        ref.read(authControllerProvider).error ?? 'Authentication failed.';
+        ref.read(authControllerProvider).error ?? 'Invalid credentials.';
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
   }
 
@@ -1008,8 +1008,8 @@ class _PasswordResetDialogState extends State<_PasswordResetDialog> {
                         onPressed: _isSubmitting
                             ? null
                             : (noUserStep
-                                ? () => setState(() =>
-                                    _step = _PasswordResetStep.emailEntry)
+                                ? () => setState(
+                                    () => _step = _PasswordResetStep.emailEntry)
                                 : () => Navigator.of(context).pop()),
                         style: OutlinedButton.styleFrom(
                           shape: const StadiumBorder(),

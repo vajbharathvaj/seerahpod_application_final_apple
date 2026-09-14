@@ -293,7 +293,7 @@ class _HeaderSection extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'SeerahPod Listener',
+                'Seerah Pod Listener',
                 style: AppTextStyles.subtitle.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,

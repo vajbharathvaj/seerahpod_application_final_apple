@@ -642,7 +642,7 @@ class _PlaylistTrackArtworkState extends State<_PlaylistTrackArtwork> {
       final controller = VideoPlayerController.networkUrl(
         uri,
         videoPlayerOptions: VideoPlayerOptions(
-          mixWithOthers: true,
+          mixWithOthers: false,
         ),
       );
       try {

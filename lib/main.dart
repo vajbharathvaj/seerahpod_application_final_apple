@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
@@ -31,7 +32,7 @@ Future<void> main() async {
     builder: () => SeerahAudioHandler(),
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.seerahpod.audio',
-      androidNotificationChannelName: 'SeerahPod Playback',
+      androidNotificationChannelName: 'Seerah Pod Playback',
       androidNotificationChannelDescription: 'Media playback controls',
       androidNotificationIcon: 'drawable/notilogo',
       androidNotificationOngoing: true,
@@ -145,7 +146,10 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         state == AppLifecycleState.detached) {
       final handler = ref.read(audioHandlerProvider);
       final settings = ref.read(playbackSettingsControllerProvider).settings;
-      if (!settings.backgroundPlayEnabled) {
+      // iOS owns background playback through AVAudioSession and the `audio`
+      // background mode. Pausing from a Flutter lifecycle callback races the
+      // Home-button transition and can stop an otherwise valid audio session.
+      if (!Platform.isIOS && !settings.backgroundPlayEnabled) {
         unawaited(handler.pause());
       }
       unawaited(handler.customAction(SeerahAudioHandler.actionFlushProgress));

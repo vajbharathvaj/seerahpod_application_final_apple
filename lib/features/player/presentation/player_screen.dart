@@ -43,7 +43,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     2.0,
   ];
 
-  bool _showLyrics = false;
   bool _hasLoadedRouteTrack = false;
   VideoPlayerController? _videoController;
   StreamSubscription<MediaItem?>? _mediaItemSubscription;
@@ -313,7 +312,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       final controller = VideoPlayerController.networkUrl(
         uri,
         videoPlayerOptions: VideoPlayerOptions(
-          mixWithOthers: true,
+          mixWithOthers: false,
         ),
       );
       _videoController = controller;
@@ -755,7 +754,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                               Text(
                                 durationLabel.isEmpty
                                     ? 'Now playing'
-                                    : 'Episode - $durationLabel',
+                                    : durationLabel,
                                 style: AppTextStyles.subtitle
                                     .copyWith(fontSize: 11),
                                 textAlign: TextAlign.center,
@@ -810,15 +809,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                           );
                         },
                       ),
-                      const SizedBox(height: 14),
-                      _BottomActions(
-                        onLyrics: () {
-                          setState(() => _showLyrics = !_showLyrics);
-                        },
-                        isLyricsOpen: _showLyrics,
-                      ),
-                      const SizedBox(height: 18),
-                      _InlineLyrics(visible: _showLyrics),
                       const SizedBox(height: 24),
                     ],
                   ),
@@ -1499,188 +1489,6 @@ class _SpeedChip extends StatelessWidget {
             fontSize: 12,
             color: AppColors.textPrimary.withOpacity(0.9),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BottomActions extends StatelessWidget {
-  final VoidCallback onLyrics;
-  final bool isLyricsOpen;
-
-  const _BottomActions({
-    required this.onLyrics,
-    required this.isLyricsOpen,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        _BottomItem(label: 'Devices', icon: Icons.speaker),
-        const SizedBox(width: 32),
-        _BottomItem(
-          label: 'Lyrics',
-          icon: Icons.lyrics_outlined,
-          active: isLyricsOpen,
-          onTap: onLyrics,
-        ),
-      ],
-    );
-  }
-}
-
-class _BottomItem extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool active;
-  final VoidCallback? onTap;
-
-  const _BottomItem({
-    required this.label,
-    required this.icon,
-    this.active = false,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color =
-        active ? AppColors.glowGreen : AppColors.textSecondary.withOpacity(0.8);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 20),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: AppTextStyles.subtitle.copyWith(
-                fontSize: 11,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InlineLyrics extends StatelessWidget {
-  final bool visible;
-
-  const _InlineLyrics({required this.visible});
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedCrossFade(
-      duration: const Duration(milliseconds: 240),
-      crossFadeState:
-          visible ? CrossFadeState.showFirst : CrossFadeState.showSecond,
-      firstChild: Container(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          color: Colors.white.withOpacity(0.03),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.06),
-          ),
-        ),
-        child: Column(
-          children: [
-            Text(
-              'Lyrics',
-              style: AppTextStyles.subtitle.copyWith(
-                fontSize: 12,
-                color: AppColors.textSecondary.withOpacity(0.9),
-              ),
-            ),
-            const SizedBox(height: 14),
-            _LyricLine(
-              text: 'Breathe in the quiet, let the night unfold',
-              state: _LyricState.past,
-            ),
-            _LyricLine(
-              text: 'Signals in the distance, stories yet untold',
-              state: _LyricState.past,
-            ),
-            _LyricLine(
-              text: 'We drift through silence, finding our way',
-              state: _LyricState.active,
-            ),
-            _LyricLine(
-              text: 'Hidden frequencies, guiding the day',
-              state: _LyricState.upcoming,
-            ),
-            _LyricLine(
-              text: 'Hold onto moments, soft and slow',
-              state: _LyricState.upcoming,
-            ),
-            _LyricLine(
-              text: 'Let the rhythm carry what we know',
-              state: _LyricState.upcoming,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Lyrics not available for some tracks',
-              style: AppTextStyles.subtitle.copyWith(fontSize: 11),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-      secondChild: const SizedBox.shrink(),
-    );
-  }
-}
-
-enum _LyricState { past, active, upcoming }
-
-class _LyricLine extends StatelessWidget {
-  final String text;
-  final _LyricState state;
-
-  const _LyricLine({required this.text, required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    Color color;
-    FontWeight weight;
-    double size;
-
-    switch (state) {
-      case _LyricState.active:
-        color = AppColors.textPrimary;
-        weight = FontWeight.w600;
-        size = 16;
-        break;
-      case _LyricState.upcoming:
-        color = AppColors.textSecondary.withOpacity(0.8);
-        weight = FontWeight.w400;
-        size = 15;
-        break;
-      case _LyricState.past:
-        color = AppColors.textSecondary.withOpacity(0.5);
-        weight = FontWeight.w400;
-        size = 14;
-        break;
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: AppTextStyles.brandTitle.copyWith(
-          fontSize: size,
-          fontWeight: weight,
-          color: color,
         ),
       ),
     );

@@ -28,7 +28,7 @@ class _PlanUpgradeScreenState extends ConsumerState<PlanUpgradeScreen> {
     final billing = ref.watch(subscriptionBillingControllerProvider);
     final productTitle = billing.product?.title.trim().isNotEmpty == true
         ? billing.product!.title.trim()
-        : 'SeerahPod Plus';
+        : fallbackPremiumPlanTitle;
     final productPrice = billing.product?.price;
 
     return Scaffold(
@@ -167,7 +167,7 @@ class _PlanUpgradeScreenState extends ConsumerState<PlanUpgradeScreen> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Final price is confirmed in Google Play before purchase.',
+                          'Final price is confirmed in $subscriptionStoreName before purchase.',
                           style: AppTextStyles.subtitle.copyWith(
                             fontSize: 12,
                             color: Colors.white.withValues(alpha: 0.72),
@@ -185,6 +185,15 @@ class _PlanUpgradeScreenState extends ConsumerState<PlanUpgradeScreen> {
       ),
     );
   }
+}
+
+class PlanUpgradeFeatureRow extends StatelessWidget {
+  final String label;
+
+  const PlanUpgradeFeatureRow({super.key, required this.label});
+
+  @override
+  Widget build(BuildContext context) => _FeatureRow(label: label);
 }
 
 class _FeatureRow extends StatelessWidget {

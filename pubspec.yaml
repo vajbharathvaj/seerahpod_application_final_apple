@@ -1,7 +1,7 @@
 name: seerahpod
 description: UI-only music streaming app (Flutter, Riverpod, go_router)
 publish_to: "none"
-version: 0.1.9+19
+version: 0.2.5+31
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -34,6 +34,7 @@ dependencies:
   in_app_purchase_android: ^0.4.0+8
   url_launcher: ^6.3.1
   crypto: ^3.0.6
+  sign_in_with_apple: ^6.1.4
 
 dev_dependencies:
   flutter_test:
@@ -41,8 +42,9 @@ dev_dependencies:
   flutter_lints: ^3.0.2
   flutter_launcher_icons: ^0.13.1
 
-flutter_icons:
+flutter_launcher_icons:
   android: true
+  ios: true
   image_path: "notilogo.png"
 
 flutter:

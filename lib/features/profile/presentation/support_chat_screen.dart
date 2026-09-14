@@ -142,7 +142,7 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'SeerahPod Support',
+                'Seerah Pod Support',
                 style: AppTextStyles.brandTitle.copyWith(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
