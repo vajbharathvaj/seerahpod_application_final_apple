@@ -50,3 +50,10 @@ app.*.map.json
 /artifacts/
 /ipad_*.png
 /iphone_*.png
+
+# Apple signing and App Store Connect credentials
+/appleupload-cred.md
+/AuthKey_*.p8
+/*.cer
+/*.mobileprovision
+/*.p12
